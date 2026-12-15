@@ -24,7 +24,7 @@ simple enough for a trainee to use on their own. The interface is in Brazilian P
 
 ## Download and install (Windows 10 or 11, 64-bit)
 
-1. Download `Juba-Setup-<version>.exe` from the [latest release](https://github.com/econom1st/juba/releases/latest).
+1. Download [`Juba-Setup.exe`](https://github.com/econom1st/juba/releases/latest/download/Juba-Setup.exe) from the [latest release](https://github.com/econom1st/juba/releases/latest).
 2. Run it. Windows releases are not code-signed yet, so Windows may show "Windows protected your PC":
    click **More info**, then **Run anyway**. See the [code signing policy](CODE_SIGNING_POLICY.md).
 3. The installer shows the privacy policy and the license, and installs Juba for the current Windows
@@ -51,7 +51,7 @@ npm ci
 npm run dist
 ```
 
-The installer is written to `dist/`.
+The installer is written to `dist/Juba-Setup.exe`.
 
 ## License
 
@@ -82,7 +82,7 @@ simples o bastante para um estagiário usar sozinho.
 
 ## Baixar e instalar (Windows 10 ou 11, 64 bits)
 
-1. Baixe o `Juba-Setup-<versão>.exe` na [versão mais recente](https://github.com/econom1st/juba/releases/latest).
+1. Baixe o [`Juba-Setup.exe`](https://github.com/econom1st/juba/releases/latest/download/Juba-Setup.exe) da [versão mais recente](https://github.com/econom1st/juba/releases/latest).
 2. Rode o arquivo. As versões para Windows ainda não são assinadas, então o Windows pode mostrar
    "O Windows protegeu o computador": clique em **Mais informações** e depois em **Executar assim mesmo**.
    Veja a [política de assinatura de código](CODE_SIGNING_POLICY.md).

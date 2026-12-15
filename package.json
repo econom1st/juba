@@ -1,7 +1,7 @@
 {
   "name": "juba",
   "productName": "Juba",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Lays out photos on a sheet at real size and prints them on Windows.",
   "author": "Markus · Lyons Store",
   "license": "MIT",
@@ -70,7 +70,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Juba",
-      "artifactName": "Juba-Setup-${version}.${ext}",
+      "artifactName": "Juba-Setup.${ext}",
       "deleteAppDataOnUninstall": false,
       "license": "build/installer.txt"
     },

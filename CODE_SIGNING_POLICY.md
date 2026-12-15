@@ -8,7 +8,7 @@ Once approved, Windows releases will use: Free code signing provided by
 
 ## What gets signed
 
-- `Juba-Setup-<version>.exe` (installer) and the files built into it: `Juba.exe` and the printer
+- `Juba-Setup.exe` (installer) and the files built into it: `Juba.exe` and the printer
   helper `JubaPrint.exe`.
 - Only files built by GitHub Actions on GitHub-hosted runners, from the source in this public
   repository, by the workflow `.github/workflows/app.yml` when a version is published (`v*` tag).

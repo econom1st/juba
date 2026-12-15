@@ -99,8 +99,8 @@ jobs:
         with:
           name: Juba-Setup
           path: |
-            dist/Juba-Setup-*.exe
-            dist/Juba-Setup-*.exe.blockmap
+            dist/Juba-Setup.exe
+            dist/Juba-Setup.exe.blockmap
             dist/latest.yml
 
       - name: Publish the release (installed apps update from here)
@@ -113,11 +113,11 @@ jobs:
           prerelease: false
           make_latest: true
           files: |
-            dist/Juba-Setup-*.exe
-            dist/Juba-Setup-*.exe.blockmap
+            dist/Juba-Setup.exe
+            dist/Juba-Setup.exe.blockmap
             dist/latest.yml
           body: |
-            Instale baixando o `Juba-Setup-….exe` abaixo. Quem já tem a Juba instalada recebe esta versão sozinho.
+            Instale baixando o `Juba-Setup.exe` abaixo. Quem já tem a Juba instalada recebe esta versão sozinho.
 
             Se o Windows avisar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo".
 
@@ -128,10 +128,10 @@ jobs:
           tag_name: juba-teste
           name: Juba · teste na loja
           prerelease: true
-          files: dist/Juba-Setup-*.exe
+          files: dist/Juba-Setup.exe
           body: |
             Compilação de teste, gerada a cada mudança no código. Para uso normal, instale a versão mais recente da página de versões (Releases).
 
-            1. Baixe o `Juba-Setup-….exe` abaixo e dê dois cliques.
+            1. Baixe o `Juba-Setup.exe` abaixo e dê dois cliques.
             2. Se o Windows avisar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo".
             3. Para trazer os ajustes da Juba do Claude: na Juba antiga, Ajustes › Exportar configurações; na nova, Ajustes › Importar configurações.
