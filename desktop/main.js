@@ -248,7 +248,7 @@ function smoke() {
         const load = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("não carregou " + src)); document.head.append(s); });
         await load("vendor/jspdf/jspdf.umd.min.js");
         await load("vendor/pdfjs/pdf.min.js");
-        await document.fonts.ready;
+        await Promise.all([document.fonts.load("16px Inter"), document.fonts.load("16px 'DM Mono'")]);
         return {
           title: document.title,
           bridge: typeof window.juba === "object" && typeof window.juba.runJob === "function",
