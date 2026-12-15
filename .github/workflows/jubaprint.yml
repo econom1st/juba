@@ -1,0 +1,57 @@
+name: JubaPrint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "printer/**"
+      - ".github/workflows/jubaprint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: dotnet build printer/JubaPrint.csproj -c Release -o out
+
+      - name: Smoke test - list printers
+        run: .\out\JubaPrint.exe list
+
+      - name: Smoke test - calibration sheet
+        run: .\out\JubaPrint.exe regua out\regua.png
+
+      - name: Smoke test - margins on Microsoft Print to PDF
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          '{"printerName":"Microsoft Print to PDF","mode":"margins","pw":210,"ph":297,"mediaWords":["Plain Paper"]}' | Set-Content -Encoding utf8 job.json
+          .\out\JubaPrint.exe run job.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JubaPrint
+          path: |
+            out/JubaPrint.exe
+            out/regua.png
+
+      - name: Publish shop test build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: jubaprint-teste
+          name: JubaPrint · teste na loja
+          prerelease: true
+          files: out/JubaPrint.exe
+          body: |
+            Programa de impressão da Juba, para o teste na loja. Não é a Juba completa.
+
+            1. Baixe o `JubaPrint.exe` abaixo e dê dois cliques nele.
+            2. Se o Windows avisar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo".
+            3. Escolha a impressora pelo número e imprima a régua em sulfite e em papel especial.
+            4. Meça as linhas: 100 mm, e o quadrado 50 mm.
