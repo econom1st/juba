@@ -7,6 +7,11 @@ on:
       - "printer/**"
       - ".github/workflows/jubaprint.yml"
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "Print a small preview of the calibration sheet in the log"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,6 +38,19 @@ jobs:
           '{"printerName":"Microsoft Print to PDF","mode":"margins","pw":210,"ph":297,"mediaWords":["Plain Paper"]}' | Set-Content -Encoding utf8 job.json
           .\out\JubaPrint.exe run job.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Preview of the calibration sheet (base64 JPEG)
+        if: ${{ inputs.preview }}
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $src = [System.Drawing.Image]::FromFile("$PWD\out\regua.png")
+          $w = 1000; $h = [int]($src.Height * $w / $src.Width)
+          $bmp = New-Object System.Drawing.Bitmap($w, $h)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.InterpolationMode = 'HighQualityBicubic'; $g.DrawImage($src, 0, 0, $w, $h)
+          $bmp.Save("$PWD\preview.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          "PREVIEW_BEGIN"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\preview.jpg")); "PREVIEW_END"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -215,7 +215,8 @@ namespace Juba.Print
             float W = Math.Min(pg.PaperSize.Width, pg.PaperSize.Height), H = Math.Max(pg.PaperSize.Width, pg.PaperSize.Height);
             float ax = pa.X, ay = pa.Y, aw = pa.Width, ah = pa.Height, t;
             if (aw > ah) { t = ax; ax = ay; ay = t; t = aw; aw = ah; ah = t; }
-            double l = ax * 0.254, top = ay * 0.254, r = (W - ax - aw) * 0.254, b = (H - ay - ah) * 0.254;
+            // rounding in some drivers gives -0.08 mm and the like: a border cannot be negative
+            double l = Math.Max(0, ax * 0.254), top = Math.Max(0, ay * 0.254), r = Math.Max(0, (W - ax - aw) * 0.254), b = Math.Max(0, (H - ay - ah) * 0.254);
             Out("MARGINS " + l.ToString("0.00", CI) + " " + top.ToString("0.00", CI) + " " + r.ToString("0.00", CI) + " " + b.ToString("0.00", CI));
         }
 
