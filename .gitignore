@@ -6,3 +6,9 @@ obj/
 *.log
 .DS_Store
 Thumbs.db
+app/vendor/
+smoke.png
+preview.jpg
+smoke.json
+smoke.txt
+smoke-err.txt

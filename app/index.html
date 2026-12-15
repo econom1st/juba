@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Juba</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<link href="vendor/fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: balcão da Lyons — criativo, focado, com energia e profissional; palavras simples, um passo de cada vez
    IDEA: a bancada da gráfica: à esquerda o que fazer agora (1 Fotos, 2 Imprimir), à direita a folha de verdade
@@ -556,6 +554,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="ia"><button id="bCfgOut" class="sm"><span data-i="down"></span>Exportar configurações</button><button id="bCfgIn" class="sm"><span data-i="folder"></span>Importar configurações</button></div>
     <input type="file" id="cfgFile" accept=".json,application/json" hidden>
     <p class="note ver">Juba · versão <b class="verTx"></b></p>
+    <div class="ia" id="diagRow" hidden><button id="bDiag" class="sm"><span data-i="help"></span>Copiar diagnóstico</button></div>
   </div>
 </dialog>
 
@@ -1007,6 +1006,7 @@ function drawTest(ctx,PW,PH,s){
   T("Olhe: o cinza deve ficar neutro (sem puxar para cor); 90% e 100% devem se diferenciar; a pele deve parecer natural.",m,PH-m,2.4);
 }
 const JUBA_VER="13/12/2026 10:33";
+let verLabel=JUBA_VER;
 const copias=n=>n+(n===1?" cópia":" cópias");
 /* ---------- ícones e leão ---------- */
 const IC={fit:'<rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="6" width="4" height="5"/><rect x="13" y="6" width="4" height="5"/><rect x="7" y="13" width="4" height="5"/><rect x="13" y="13" width="4" height="5"/>',rot:'<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/>',link:'<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',pen:'<path d="M15.5 4.5l4 4L8 20H4v-4z"/><path d="M13.5 6.5l4 4"/>',frame:'<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M6 2.5V6M18 2.5V6M6 18v3.5M18 18v3.5M2.5 6H6M2.5 18H6M18 6h3.5M18 18h3.5"/>',move:'<path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/>',bang:'<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6"/><circle cx="16" cy="11" r="2"/>',
@@ -1392,7 +1392,7 @@ async function loadFiles(files,opts){
     addSource(g.im,f.name||"Imagem colada",g.im.naturalWidth,g.im.naturalHeight,g.url,Object.assign({blob:f},opts||{}))}
   renderList();relayout();tab("F");
 }
-const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+const PDFJS="vendor/pdfjs/";
 function script(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error("não carregou "+src));document.head.append(s)})}
 async function loadPdfJs(){if(window.pdfjsLib)return;await script(PDFJS+"pdf.min.js");await script(PDFJS+"pdf.worker.min.js");window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js"}
 /* intervalo de páginas: "157, 189, 223, 331", "10-20", "1-5, 8" → lista na ordem digitada, sem repetir */
@@ -1783,6 +1783,11 @@ $("bCfgOut").onclick=async()=>{const o={};for(const [k,v] of Object.entries(S))i
   try{if(downloads){await downloads.save({filename:name,data:blob})}else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
     toast("Configurações exportadas: "+name,6000)}catch(e){toast("Não consegui salvar o arquivo: "+(e.message||e),8000)}};
 $("bCfgIn").onclick=()=>$("cfgFile").click();
+/* diagnóstico: junta o estado da Juba e as últimas respostas da impressora e copia, para colar na conversa com o suporte */
+$("bDiag").onclick=async()=>{if(!desktop?.juba)return;
+  const ex=[`página ${JUBA_VER}`,`impressora ${S.printer} / ${S.printerName||"-"} · papel ${S.media} · folha ${S.paper}`,`impressoras: ${(S.printers||[]).map(p=>p.name).join("; ")||"-"}`,
+    `ajustes memorizados: ${Object.keys(S.presets||{}).join("; ")||"-"}`,`bordas medidas: ${JSON.stringify(S.hw||{})}`,`último aviso de impressão: ${printDiag||"-"}`].join("\n");
+  try{await desktop.juba.diagnostics(ex);toast("Diagnóstico copiado. Cole na conversa com o suporte.",6000)}catch(e){toast("Não consegui copiar: "+(e.message||e),8000)}};
 $("cfgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
   try{const j=JSON.parse(await f.text());if(!j||j.app!=="Juba"||j.tipo!=="configuracoes"||typeof j.S!=="object")throw new Error("este arquivo não é uma cópia de configurações da Juba");
     const keep=S.activeT0;for(const [k,v] of Object.entries(j.S))if(!CFG_SKIP.includes(k)&&k in S||["presets","resolved","printers","color"].includes(k))S[k]=v;S.activeT0=keep;
@@ -1814,7 +1819,7 @@ async function renderSel(){const L=layout,out=[];
 /* ---------- controles ---------- */
 function syncControls(){
   S.media=normMedia(S.media);
-  $("brandTx").innerHTML=brandHTML(S.brand);document.querySelectorAll(".verTx").forEach(e=>e.textContent=JUBA_VER);$("brand").value=S.brand||"";
+  $("brandTx").innerHTML=brandHTML(S.brand);document.querySelectorAll(".verTx").forEach(e=>e.textContent=verLabel);$("brand").value=S.brand||"";
   $("paper").innerHTML=Object.keys(PAPERS).map(k=>`<option value="${k}"${k===S.paper?" selected":""}>${PAPERLABEL[k]||k}</option>`).join("");
   fillPrinters();$("margin").value=S.margin;$("gap").value=S.gap;$("bleed").value=S.bleed;$("unit").value=S.unit;
   $("cut").value=S.cut;$("marks").value=S.marks;$("idOn").checked=S.idOn;$("rot").checked=S.rot;$("follow").checked=S.follow;$("sepBox").hidden=S.cut!=="sep";
@@ -1852,18 +1857,13 @@ function fillPrinters(){const sel=$("printer"),L=S.printers||[];
   const v=S.printerName&&L.some(p=>p.name===S.printerName)?"n:"+S.printerName:"f:"+S.printer;
   if([...sel.options].some(o=>o.value===v))sel.value=v;else if(L.length){const p=L.find(p=>famOf(p.name)===S.printer)||L[0];S.printerName=p.name;sel.value="n:"+p.name}
   sel.title=S.printerName||""}
-/* mede a borda que a impressora não alcança neste papel, sem perguntar nada (só se a permissão já foi dada) */
-let hwBusy=false;const hwTried=new Set();async function measureHw(){if(hwBusy||hwMeasured()||hwTried.has(hwKey())||!desktop?.fs||!desktop?.childProcess)return;
-  try{const st=await desktop.permissions.state("full-access");if(st!=="granted")return;hwBusy=true;hwTried.add(hwKey());const env=await psEnv();if(!env)return;
-    try{await psRun(env,{mode:"margins",files:[],pw:PAPERS[S.paper][0],ph:PAPERS[S.paper][1]})}finally{env.d.fs.rm(env.dir,{recursive:true,force:true}).catch(()=>{})}}
+/* mede a borda que a impressora não alcança neste papel, sem perguntar nada */
+let hwBusy=false;const hwTried=new Set();async function measureHw(){if(hwBusy||hwMeasured()||hwTried.has(hwKey())||!desktop?.juba)return;
+  try{hwBusy=true;hwTried.add(hwKey());const env=await psEnv();if(!env)return;await psRun(env,{mode:"margins",files:[],pw:PAPERS[S.paper][0],ph:PAPERS[S.paper][1]})}
   catch(e){}finally{hwBusy=false}}
 async function loadPrinters(ask){
-  const d=desktop;if(!d?.childProcess||!d?.os)return false;
-  if((await d.os.platform().catch(()=>""))!=="win32")return false;
-  let st=await d.permissions.state("full-access").catch(()=>"unavailable");
-  if(st==="prompt"&&ask)st=(await d.permissions.request(["full-access"]).catch(()=>({})))["full-access"];
-  if(st!=="granted"){if(ask)toast("Sem permissão para ler as impressoras do Windows (permissão = "+st+").",8000);return false}
-  const r=await d.childProcess.exec('powershell.exe -NoProfile -Command "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Printer | Select-Object Name,PortName,Default | ConvertTo-Json -Compress"',{timeout:30000}).catch(e=>({stdout:"",stderr:String(e.message||e)}));
+  const d=desktop;if(!d?.juba)return false;
+  const r=await d.juba.listPrinters().catch(e=>({stdout:"",stderr:String(e.message||e)}));
   let L=[];try{const j=JSON.parse((r.stdout||"").trim()||"[]");L=(Array.isArray(j)?j:[j]).filter(p=>p&&p.Name).map(p=>({name:p.Name,port:p.PortName||"",def:!!p.Default}))}catch(e){}
   if(!L.length){if(ask)toast("Não consegui ler a lista de impressoras: "+((r.stderr||"").split("\n")[0]||"lista vazia"),9000);return false}
   S.printers=L.sort((a,b)=>(famOf(a.name)===famOf(b.name)?0:famOf(a.name)==="epson"?-1:1)||a.name.localeCompare(b.name));save();syncControls();
@@ -1928,12 +1928,11 @@ function credit(){
 }
 async function busy(btn,label,fn){const old=btn.innerHTML;btn.disabled=true;btn.textContent=label;try{return await fn(()=>{btn.innerHTML=old})}finally{btn.innerHTML=old;draw()}}
 /* Imprimir: a janela Imprimir da Juba (modelo Acrobat) escolhe impressora, cópias, folhas e escala; a Juba grava as folhas numa pasta temporária
-   e o PowerShell imprime direto, com os ajustes do botão Propriedades (caixa do driver) memorizados por impressora + papel. */
+   e o programa de impressão (JubaPrint.exe) imprime direto, com os ajustes do botão Propriedades (caixa do driver) memorizados por impressora + papel. */
 function buildPdf(cs,PW,PH){const o=PW>PH?"l":"p",doc=new window.jspdf.jsPDF({orientation:o,unit:"mm",format:[PW,PH]});
   cs.forEach((c,i)=>{if(i)doc.addPage([PW,PH],o);doc.addImage(c.toDataURL("image/jpeg",.95),"JPEG",0,0,PW,PH)});
   try{doc.viewerPreferences({PrintScaling:"None",PickTrayByPDFSize:true})}catch(e){}
   return doc}
-const PS_PRINT="$ErrorActionPreference = 'Stop'\nAdd-Type -AssemblyName System.Windows.Forms\nAdd-Type -AssemblyName System.Drawing\n[System.Windows.Forms.Application]::EnableVisualStyles()\nAdd-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'\nusing System;\nusing System.Text;\nusing System.Runtime.InteropServices;\nusing System.Drawing.Printing;\npublic static class JubaDrv {\n  [DllImport(\"winspool.drv\", CharSet = CharSet.Unicode, SetLastError = true)]\n  static extern bool OpenPrinter(string name, out IntPtr h, IntPtr def);\n  [DllImport(\"winspool.drv\", SetLastError = true)]\n  static extern bool ClosePrinter(IntPtr h);\n  [DllImport(\"winspool.drv\", CharSet = CharSet.Unicode, SetLastError = true)]\n  static extern int DocumentProperties(IntPtr hwnd, IntPtr hPrinter, string name, IntPtr outDm, IntPtr inDm, int mode);\n  [DllImport(\"winspool.drv\", CharSet = CharSet.Unicode, SetLastError = true)]\n  static extern int DeviceCapabilities(string device, string port, short cap, IntPtr output, IntPtr devmode);\n  [DllImport(\"kernel32.dll\")] static extern IntPtr GlobalLock(IntPtr h);\n  [DllImport(\"kernel32.dll\")] static extern bool GlobalUnlock(IntPtr h);\n  [DllImport(\"kernel32.dll\")] static extern IntPtr GlobalFree(IntPtr h);\n  public static string Last = \"\";\n  // Tipos de papel que o driver oferece: \"id=nome\" por linha (DC_MEDIATYPENAMES 34, DC_MEDIATYPES 35).\n  public static string MediaTypes(string printer) {\n    int n = DeviceCapabilities(printer, null, 35, IntPtr.Zero, IntPtr.Zero);\n    if (n <= 0) return \"\";\n    IntPtr ids = Marshal.AllocHGlobal(n * 4), names = Marshal.AllocHGlobal(n * 64 * 2);\n    try {\n      DeviceCapabilities(printer, null, 35, ids, IntPtr.Zero);\n      DeviceCapabilities(printer, null, 34, names, IntPtr.Zero);\n      var sb = new StringBuilder();\n      for (int i = 0; i < n; i++) {\n        string nm = Marshal.PtrToStringUni(new IntPtr(names.ToInt64() + i * 128), 64).Split('\\0')[0];\n        sb.Append(Marshal.ReadInt32(ids, i * 4)).Append('=').Append(nm).Append('\\n');\n      }\n      return sb.ToString();\n    } finally { Marshal.FreeHGlobal(ids); Marshal.FreeHGlobal(names); }\n  }\n  // Monta o DEVMODE de entrada: o memorizado (se houver) ou o atual, com tipo de papel, qualidade alta e um lado so sugeridos.\n  // prompt = abre a caixa do driver; sem prompt, o driver so valida e completa. 1 = OK, 2 = cancelou, negativo = erro.\n  public static int Run(IntPtr owner, PrinterSettings ps, PageSettings pg, byte[] saved, int media, bool prompt) {\n    IntPtr h;\n    if (!OpenPrinter(ps.PrinterName, out h, IntPtr.Zero)) return -1;\n    IntPtr pIn = IntPtr.Zero, hIn = IntPtr.Zero, pOut = IntPtr.Zero;\n    try {\n      int size = DocumentProperties(owner, h, ps.PrinterName, IntPtr.Zero, IntPtr.Zero, 0);\n      if (size <= 0) return -2;\n      if (saved != null && saved.Length >= 72) {\n        pIn = Marshal.AllocHGlobal(Math.Max(size, saved.Length));\n        Marshal.Copy(saved, 0, pIn, saved.Length);\n      } else {\n        hIn = ps.GetHdevmode(pg);\n        pIn = GlobalLock(hIn);\n        int dmSize = Marshal.ReadInt16(pIn, 68);\n        int fields = Marshal.ReadInt32(pIn, 72);\n        if (media > 0 && dmSize >= 200) { Marshal.WriteInt32(pIn, 196, media); fields |= 0x02000000; }\n        if (dmSize >= 92) { Marshal.WriteInt16(pIn, 90, -4); fields |= 0x400; }\n        if (dmSize >= 96) { Marshal.WriteInt16(pIn, 94, 1); fields |= 0x1000; }\n        Marshal.WriteInt32(pIn, 72, fields);\n      }\n      Marshal.WriteInt16(pIn, 86, 1);\n      pOut = Marshal.AllocHGlobal(size);\n      int r = DocumentProperties(owner, h, ps.PrinterName, pOut, pIn, prompt ? 14 : 10);\n      if (r == 1) {\n        ps.SetHdevmode(pOut); pg.SetHdevmode(pOut);\n        int len = Marshal.ReadInt16(pOut, 68) + Marshal.ReadInt16(pOut, 70);\n        byte[] b = new byte[len]; Marshal.Copy(pOut, b, 0, len);\n        Last = Convert.ToBase64String(b);\n        return 1;\n      }\n      return r == 2 ? 2 : -3;\n    } finally {\n      if (hIn != IntPtr.Zero) { GlobalUnlock(hIn); GlobalFree(hIn); } else if (pIn != IntPtr.Zero) Marshal.FreeHGlobal(pIn);\n      if (pOut != IntPtr.Zero) Marshal.FreeHGlobal(pOut);\n      ClosePrinter(h);\n    }\n  }\n}\n'@\n$cfg = Get-Content -Raw -Encoding UTF8 $args[0] | ConvertFrom-Json\n$script:files = @($cfg.files)\n$script:pw = [double]$cfg.pw\n$script:ph = [double]$cfg.ph\n$script:scale = [string]$cfg.scale\n$script:land = $script:pw -gt $script:ph\n$script:i = 0\n\nfunction Find-Paper($ps) {\n  $a = [math]::Min($script:pw, $script:ph); $b = [math]::Max($script:pw, $script:ph)\n  foreach ($s in $ps.PaperSizes) {\n    $sa = [math]::Min($s.Width, $s.Height) * 0.254; $sb = [math]::Max($s.Width, $s.Height) * 0.254\n    if ([math]::Abs($sa - $a) -lt 2.5 -and [math]::Abs($sb - $b) -lt 2.5) { return $s }\n  }\n  return New-Object System.Drawing.Printing.PaperSize('Juba', [int][math]::Round($a / 0.254), [int][math]::Round($b / 0.254))\n}\n\n# impressora: o nome exato escolhido na Juba; senao a primeira da familia; senao a padrao do Windows\n$name = (New-Object System.Drawing.Printing.PrinterSettings).PrinterName\n$exact = $false\nif ($cfg.printerName) {\n  foreach ($p in [System.Drawing.Printing.PrinterSettings]::InstalledPrinters) { if ($p -eq $cfg.printerName) { $name = $p; $exact = $true; break } }\n}\nif (-not $exact -and $cfg.printer) {\n  foreach ($p in [System.Drawing.Printing.PrinterSettings]::InstalledPrinters) {\n    if ($p -like ('*' + $cfg.printer + '*')) { $name = $p; break }\n  }\n}\nWrite-Output ('PRINTER ' + $name)\n$script:doc = New-Object System.Drawing.Printing.PrintDocument\n$script:doc.DocumentName = [string]$cfg.title\n$script:doc.OriginAtMargins = $false\n$script:doc.PrintController = New-Object System.Drawing.Printing.StandardPrintController\n$script:doc.PrinterSettings.PrinterName = $name\n$script:doc.DefaultPageSettings = New-Object System.Drawing.Printing.PageSettings($script:doc.PrinterSettings)\n$script:doc.DefaultPageSettings.PaperSize = Find-Paper $script:doc.PrinterSettings\n$script:doc.DefaultPageSettings.Landscape = $script:land\n\n# tipo de papel sugerido: procura no driver um nome com as palavras do papel escolhido na Juba\n$media = 0\n$saved = $null\nif ($cfg.devmode) { $saved = [Convert]::FromBase64String([string]$cfg.devmode) }\nelse {\n  $types = @()\n  foreach ($line in ([JubaDrv]::MediaTypes($name) -split \"`n\")) { if ($line) { $id, $nm = $line -split '=', 2; $types += ,@([int]$id, $nm) } }\n  foreach ($w in @($cfg.mediaWords)) {\n    foreach ($t in $types) { if ($t[1].Trim() -eq $w) { $media = $t[0]; Write-Output ('MEDIA ' + $t[1]); break } }\n    if (-not $media) { foreach ($t in $types) { if ($t[1] -like ('*' + $w + '*')) { $media = $t[0]; Write-Output ('MEDIA ' + $t[1]); break } } }\n    if ($media) { break }\n  }\n}\n\n# mode 'props' = abre a caixa Propriedades do driver e devolve os ajustes; mode 'print' = imprime direto, sem caixa\n$props = ([string]$cfg.mode -eq 'props')\n$prompt = $props\n$owner = New-Object System.Windows.Forms.Form\n$owner.TopMost = $true; $owner.ShowInTaskbar = $false; $owner.Opacity = 0\n$owner.StartPosition = 'CenterScreen'; $owner.Size = New-Object System.Drawing.Size(1, 1)\nif ($prompt) { $owner.Show(); $owner.Activate() }\n$r = [JubaDrv]::Run($owner.Handle, $script:doc.PrinterSettings, $script:doc.DefaultPageSettings, $saved, $media, $prompt)\nif ($r -ne 1 -and $r -ne 2 -and $null -ne $saved) {\n  # memorizado invalido (driver mudou?): recomeca do padrao do driver\n  $r = [JubaDrv]::Run($owner.Handle, $script:doc.PrinterSettings, $script:doc.DefaultPageSettings, $null, $media, $prompt)\n}\n$owner.Close()\nif ($r -eq 2) { Write-Output 'CANCEL'; exit 0 }\nif ($r -ne 1) { throw ('A caixa da impressora \"' + $name + '\" nao abriu (codigo ' + $r + ').') }\nif ($props) { Write-Output ('DEVMODE ' + [JubaDrv]::Last); Write-Output 'PROPS'; exit 0 }\n\n# borda que a impressora nao alcanca neste papel (mm: esquerda cima direita baixo, com a folha em pe)\nfunction Write-Margins {\n  $pg = $script:doc.DefaultPageSettings.Clone(); $pg.PaperSize = Find-Paper $script:doc.PrinterSettings; $pg.Landscape = $false\n  $pa = $pg.PrintableArea; $W = [math]::Min($pg.PaperSize.Width, $pg.PaperSize.Height); $H = [math]::Max($pg.PaperSize.Width, $pg.PaperSize.Height)\n  $ax = $pa.X; $ay = $pa.Y; $aw = $pa.Width; $ah = $pa.Height\n  if ($aw -gt $ah) { $t = $ax; $ax = $ay; $ay = $t; $t = $aw; $aw = $ah; $ah = $t }\n  $l = $ax * 0.254; $t = $ay * 0.254; $r = ($W - $ax - $aw) * 0.254; $b = ($H - $ay - $ah) * 0.254\n  $ci = [Globalization.CultureInfo]::InvariantCulture\n  Write-Output ('MARGINS ' + $l.ToString('0.00', $ci) + ' ' + $t.ToString('0.00', $ci) + ' ' + $r.ToString('0.00', $ci) + ' ' + $b.ToString('0.00', $ci))\n}\ntry { Write-Margins } catch { }\nif ([string]$cfg.mode -eq 'margins') { exit 0 }\n\n# ---------- impressao em tamanho real: papel e orientacao sempre os da folha montada ----------\n$script:paper = Find-Paper $script:doc.PrinterSettings\n$script:doc.PrinterSettings.Copies = 1\n# frente e verso desligado: o driver da Konica vem com duplex ligado de fabrica e a montagem e sempre de um lado so\ntry { $script:doc.PrinterSettings.Duplex = [System.Drawing.Printing.Duplex]::Simplex } catch { }\n$script:doc.DefaultPageSettings.PaperSize = $script:paper\n$script:doc.DefaultPageSettings.Landscape = $script:land\n$script:doc.add_QueryPageSettings({ param($s, $e)\n  $e.PageSettings.PaperSize = $script:paper\n  $e.PageSettings.Landscape = $script:land\n  $e.PageSettings.Margins = New-Object System.Drawing.Printing.Margins(0, 0, 0, 0)\n})\n$script:doc.add_PrintPage({ param($s, $e)\n  $g = $e.Graphics\n  $g.PageUnit = [System.Drawing.GraphicsUnit]::Millimeter\n  $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic\n  $hx = $e.PageSettings.HardMarginX * 0.254; $hy = $e.PageSettings.HardMarginY * 0.254\n  # dimensionamento: real = 100% no lugar exato; fit = reduz para a area que a impressora alcanca; numero = escala em %, centralizada\n  $w = $script:pw; $h = $script:ph; $x = 0.0; $y = 0.0\n  $sc = $script:scale\n  if ($sc -eq 'fit') {\n    $pa = $e.PageSettings.PrintableArea\n    $ax = $pa.X * 0.254; $ay = $pa.Y * 0.254; $aw = $pa.Width * 0.254; $ah = $pa.Height * 0.254\n    # alguns drivers informam a area em retrato mesmo com a folha deitada\n    if (($aw -lt $ah) -ne ($script:pw -lt $script:ph)) { $t = $ax; $ax = $ay; $ay = $t; $t = $aw; $aw = $ah; $ah = $t }\n    $k = [math]::Min(1.0, [math]::Min($aw / $script:pw, $ah / $script:ph))\n    $w = $script:pw * $k; $h = $script:ph * $k; $x = $ax + ($aw - $w) / 2; $y = $ay + ($ah - $h) / 2\n  } elseif ($sc -and $sc -ne 'real') {\n    $k = [double]$sc / 100.0\n    $w = $script:pw * $k; $h = $script:ph * $k; $x = ($script:pw - $w) / 2; $y = ($script:ph - $h) / 2\n  }\n  $img = [System.Drawing.Image]::FromFile($script:files[$script:i])\n  $g.DrawImage($img, (New-Object System.Drawing.RectangleF(($x - $hx), ($y - $hy), $w, $h)))\n  $img.Dispose()\n  $script:i++\n  $e.HasMorePages = $script:i -lt $script:files.Count\n})\n$script:doc.Print()\nWrite-Output ('OK ' + $script:doc.PrinterSettings.PrinterName)\n";
 let printDiag="";
 /* nome do tipo de papel no driver: o primeiro da lista que existir (nome exato vale antes de "contém") */
 const MEDIA_WORDS={
@@ -1942,21 +1941,12 @@ const MEDIA_WORDS={
 function drvKey(){return (S.printerName||(S.resolved||{})[S.printer]||S.printer)+"|"+S.media}
 function syncDrv(){const box=$("drvBox");if(!box)return;box.hidden=!(desktop&&desktop.fs);const k=drvKey(),has=!!(S.presets||{})[k],pn=k.split("|")[0];
   $("drvTx").textContent=(has?`Ajustes da impressora memorizados para ${pn} + ${MEDIA[S.media]}. `:"")+"Imprimir abre a janela de impressão da Juba: escolha impressora, cópias, folhas e escala; o botão Propriedades leva ao driver (tipo de papel e qualidade)."}
-/* prepara a pasta temporária e a permissão; devolve null (com o motivo em printDiag) quando não dá */
-async function psEnv(){
-  const d=desktop,no=r=>{printDiag=r;return null};
-  if(!d?.fs||!d?.childProcess||!d?.os)return no("o app não recebeu o módulo de arquivos/programas");
-  const plat=await d.os.platform().catch(e=>"erro: "+(e.message||e));if(plat!=="win32")return no("sistema = "+plat);
-  let st=await d.permissions.state("full-access").catch(e=>"erro: "+(e.message||e));
-  if(st==="prompt"){toast("A Juba vai pedir permissão uma vez para falar com as impressoras.");st=(await d.permissions.request(["full-access"]).catch(e=>({"full-access":"erro: "+(e.message||e)})))["full-access"]}
-  if(st!=="granted")return no("permissão = "+st);
-  const tmp=(await d.os.tmpdir()).replace(/[\\/]+$/,""),dir=`${tmp}\\juba-impressao\\${Date.now()}`;
-  await d.fs.mkdir(dir,{recursive:true});return {d,dir}}
-async function psRun(env,cfg){const {d,dir}=env,ps=`${dir}\\imprimir.ps1`,cf=`${dir}\\folhas.json`;
-  await d.fs.writeFile(ps,"﻿"+PS_PRINT,"utf8");/* BOM: o PowerShell do Windows lê os acentos certo */
-  await d.fs.writeFile(cf,JSON.stringify(Object.assign({title:"Juba "+($("cli").value.trim()||"atendimento"),printer:S.printer==="epson"?"EPSON":"KONICA",printerName:S.printerName||"",
-    devmode:(S.presets||{})[drvKey()]||null,mediaWords:(MEDIA_WORDS[S.printer]||MEDIA_WORDS.epson)[S.media]||[]},cfg)),"utf8");
-  const r=await d.childProcess.exec(`powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "${ps}" "${cf}"`,{timeout:900000});
+/* confere se é o app instalado; devolve null (com o motivo em printDiag) quando não dá */
+async function psEnv(){if(!desktop?.juba){printDiag="esta Juba não é o app instalado";return null}return {d:desktop}}
+/* manda um trabalho ao programa de impressão (JubaPrint.exe); images = folhas em JPEG (base64), que cfg.files indica pelo número */
+async function psRun(env,cfg,images){
+  const r=await desktop.juba.runJob(Object.assign({title:"Juba "+($("cli").value.trim()||"atendimento"),printer:S.printer==="epson"?"EPSON":"KONICA",printerName:S.printerName||"",
+    devmode:(S.presets||{})[drvKey()]||null,mediaWords:(MEDIA_WORDS[S.printer]||MEDIA_WORDS.epson)[S.media]||[]},cfg),images||[]);
   const out=(r.stdout||"").trim(),pn=(out.match(/^PRINTER (.+)$/m)||[])[1];
   if(pn){S.resolved=S.resolved||{};S.resolved[S.printer]=pn.trim()}
   const mg=out.match(/^MARGINS ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/m);
@@ -1969,17 +1959,15 @@ async function winProps(PW,PH){const env=await psEnv();if(!env){toast("Não cons
     if(/CANCEL/.test(out))return false;
     if(dm){S.presets=S.presets||{};S.presets[drvKey()]=dm;save();syncDrv();toast("Ajustes da impressora memorizados para "+MEDIA[S.media]+".",5000);return true}
     throw new Error((err||out||"sem resposta do Windows").split("\n").filter(Boolean).slice(0,2).join(" "))}
-  catch(e){toast("As Propriedades deram erro: "+(e.message||e),9000);return false}
-  finally{env.d.fs.rm(env.dir,{recursive:true,force:true}).catch(()=>{})}}
+  catch(e){toast("As Propriedades deram erro: "+(e.message||e),9000);return false}}
 /* imprime direto (sem caixa do driver), com os ajustes memorizados em Propriedades ou o tipo de papel sugerido */
 async function winPrint(cs,PW,PH,opt){const env=await psEnv();if(!env)return null;
-  try{const {d,dir}=env,files=[],seen=new Map();
-    for(const c of cs){let f=seen.get(c);if(!f){f=`${dir}\\folha-${seen.size+1}.jpg`;await d.fs.writeFile(f,c.toDataURL("image/jpeg",.95).split(",")[1],"base64");seen.set(c,f)}files.push(f)}
-    const {out,err}=await psRun(env,{mode:"print",files,pw:PW,ph:PH,scale:opt.scale||"real"});
-    if(/^OK/m.test(out)){save();syncDrv();toast("Enviado para "+out.match(/^OK (.+)$/m)[1].trim()+".",6000);return true}
-    if(/CANCEL/.test(out))return false;
-    throw new Error((err||out||"sem resposta do Windows").split("\n").filter(Boolean).slice(0,2).join(" "))}
-  finally{env.d.fs.rm(env.dir,{recursive:true,force:true}).catch(()=>{})}}
+  const images=[],seen=new Map(),files=[];
+  for(const c of cs){let k=seen.get(c);if(k===undefined){k=images.length;images.push(c.toDataURL("image/jpeg",.95).split(",")[1]);seen.set(c,k)}files.push(k)}
+  const {out,err}=await psRun(env,{mode:"print",files,pw:PW,ph:PH,scale:opt.scale||"real"},images);
+  if(/^OK/m.test(out)){save();syncDrv();toast("Enviado para "+out.match(/^OK (.+)$/m)[1].trim()+".",6000);return true}
+  if(/CANCEL/.test(out))return false;
+  throw new Error((err||out||"sem resposta do Windows").split("\n").filter(Boolean).slice(0,2).join(" "))}
 
 /* ---------- janela Imprimir da Juba (no modelo da do Acrobat) ---------- */
 let PR=null;
@@ -2062,7 +2050,7 @@ $("pGo").onclick=async()=>{const list=prnList();if(!list||!list.length)return;co
   b.disabled=false;prnSync();
   if(ok){const f=PR.done;PR.done=null;$("prnD").close();if(f)f(true)}};
 async function printCanvases(cs,PW,PH,btn){return openPrint({kind:"fixed",cs,PW,PH},btn)}
-function loadPdfLib(){return window.jspdf?Promise.resolve():script("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js")}
+function loadPdfLib(){return window.jspdf?Promise.resolve():script("vendor/jspdf/jspdf.umd.min.js")}
 async function pdfCanvases(getCs,name,btn){
   if(!downloads)return false;
   return busy(btn,"Gerando PDF…",async()=>{
@@ -2117,12 +2105,12 @@ syncControls();
 renderList();draw();
 restore();
 (async()=>{
-  const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-  const [d,dl2]=await Promise.all([use("desktop"),use("downloads")]);
-  desktop=d;downloads=dl2;syncDrv();$("bPdf").hidden=$("bCalD").hidden=$("bTestD").hidden=!dl2;
-  if(d&&d.window)loadPrinters(false);
-  if(d&&d.window){iconPng().then(p=>{if(p)d.app?.dock?.setIcon(p).catch(()=>{})});$("bCalP").title=$("bTestP").title=$("bOrigP").title=""}
-  else if(d&&d.install){const st=await d.install.state().catch(()=>"unavailable");$("bInstall").hidden=st!=="available"}
+  const J=window.juba||null;
+  desktop=J?{window:true,fs:true,juba:J}:null;
+  downloads=J?{save:async({filename,data})=>{const r=await J.saveFile(filename,new Uint8Array(await data.arrayBuffer()));if(!r||r.canceled){const e=new Error("cancelado");e.code="declined";throw e}}}:null;
+  syncDrv();$("bPdf").hidden=$("bCalD").hidden=$("bTestD").hidden=!downloads;
+  if(J){loadPrinters(false);$("bCalP").title=$("bTestP").title=$("bOrigP").title="";$("diagRow").hidden=false;
+    J.info().then(i=>{verLabel=`${i.version} “${i.codename}” · página de ${JUBA_VER}`;for(const e of document.querySelectorAll(".verTx"))e.textContent=verLabel}).catch(()=>{})}
   draw();
 })();
 }

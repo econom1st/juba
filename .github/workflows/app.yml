@@ -1,0 +1,85 @@
+name: Juba app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "desktop/**"
+      - "printer/**"
+      - "scripts/**"
+      - "build/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/app.yml"
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "Print a small screenshot of the app in the log"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the printer helper
+        run: dotnet build printer/JubaPrint.csproj -c Release -o printer/out
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the installer
+        run: npm run dist
+
+      - name: Smoke test - open the app, load page, libraries and fonts
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\win-unpacked\Juba.exe" -ArgumentList "--smoke" -PassThru -Wait -RedirectStandardOutput smoke.txt -RedirectStandardError smoke-err.txt
+          Get-Content smoke.txt
+          if (Test-Path smoke.json) { Get-Content smoke.json }
+          Get-Content smoke-err.txt | Select-String -NotMatch "GPU|gpu|dbus|Fontconfig" | Select-Object -First 20
+          if ($p.ExitCode -ne 0) { Write-Error "smoke test failed ($($p.ExitCode))"; exit 1 }
+
+      - name: Screenshot preview (base64 JPEG)
+        if: ${{ always() && inputs.preview }}
+        shell: pwsh
+        run: |
+          if (-not (Test-Path smoke.png)) { "no screenshot"; exit 0 }
+          Add-Type -AssemblyName System.Drawing
+          $src = [System.Drawing.Image]::FromFile("$PWD\smoke.png")
+          $w = 1100; $h = [int]($src.Height * $w / $src.Width)
+          $bmp = New-Object System.Drawing.Bitmap($w, $h)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.InterpolationMode = 'HighQualityBicubic'; $g.DrawImage($src, 0, 0, $w, $h)
+          $bmp.Save("$PWD\preview.jpg", [System.Drawing.Imaging.ImageFormat]::Jpeg)
+          "PREVIEW_BEGIN"; [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\preview.jpg")); "PREVIEW_END"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Juba-Setup
+          path: dist/Juba-Setup-*.exe
+
+      - name: Publish shop test build
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: juba-teste
+          name: Juba · teste na loja
+          prerelease: true
+          files: dist/Juba-Setup-*.exe
+          body: |
+            Instalador de teste da Juba como app independente (sem o Claude). Ainda não atualiza sozinho.
+
+            1. Baixe o `Juba-Setup-….exe` abaixo e dê dois cliques.
+            2. Se o Windows avisar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo".
+            3. Para trazer os ajustes da Juba do Claude: na Juba antiga, Ajustes › Exportar configurações; na nova, Ajustes › Importar configurações.

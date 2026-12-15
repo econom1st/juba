@@ -1,0 +1,76 @@
+{
+  "name": "juba",
+  "productName": "Juba",
+  "version": "0.1.0",
+  "description": "Lays out photos on a sheet at real size and prints them on Windows.",
+  "author": "Markus · Lyons Store",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/econom1st/juba",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/econom1st/juba.git"
+  },
+  "main": "desktop/main.js",
+  "scripts": {
+    "vendor": "node scripts/vendor.js",
+    "icon": "node scripts/icon.js",
+    "start": "npm run vendor && electron .",
+    "smoke": "npm run vendor && electron . --smoke",
+    "dist": "npm run vendor && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "@fontsource/dm-mono": "5.3.1",
+    "@fontsource/inter": "5.3.2",
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "jspdf": "2.5.1",
+    "pdfjs-dist": "3.11.174"
+  },
+  "build": {
+    "appId": "br.com.lyonsstore.juba",
+    "productName": "Juba",
+    "copyright": "Copyright (c) 2026 Markus · Lyons Store",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "desktop/**",
+      "app/**",
+      "build/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "printer/out/JubaPrint.exe",
+        "to": "JubaPrint.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "executableName": "Juba"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Juba",
+      "artifactName": "Juba-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
