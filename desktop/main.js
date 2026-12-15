@@ -323,6 +323,12 @@ function smoke() {
       win.setSize(1400, 900);
       const img = await win.webContents.capturePage();
       fs.writeFileSync(path.join(process.cwd(), "smoke.png"), img.toPNG());
+      // a second picture with the sample job on the sheet, for the README and the download page
+      await win.webContents.executeJavaScript(`document.getElementById("bSample").click()`);
+      await new Promise((r) => setTimeout(r, 3500));
+      await win.webContents.executeJavaScript(`document.querySelectorAll(".hat").forEach((e) => e.remove())`);
+      const img2 = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(process.cwd(), "smoke-exemplo.png"), img2.toPNG());
       const bad = !check.bridge || !check.jspdf || !check.pdfjs || !check.inter || !check.mono || !check.updates || errors.length;
       if (errors.length) console.log("SMOKE errors:\n" + errors.join("\n"));
       app.exit(bad ? 1 : 0);
