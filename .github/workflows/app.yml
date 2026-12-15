@@ -15,6 +15,10 @@ on:
       - ".github/workflows/app.yml"
   workflow_dispatch:
     inputs:
+      publish:
+        description: "Publish this commit as the official release v<version from package.json>"
+        type: boolean
+        default: false
       preview:
         description: "Print a small screenshot of the app in the log"
         type: boolean
@@ -40,12 +44,22 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Check that the tag matches the version
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Version
+        id: ver
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ("v$v" -ne "${{ github.ref_name }}") { Write-Error "tag ${{ github.ref_name }} but package.json has $v"; exit 1 }
+          "v=v$v" >> $env:GITHUB_OUTPUT
+          $official = "${{ startsWith(github.ref, 'refs/tags/v') || inputs.publish }}"
+          "official=$official" >> $env:GITHUB_OUTPUT
+          if ("${{ github.ref_type }}" -eq "tag" -and "v$v" -ne "${{ github.ref_name }}") { Write-Error "tag ${{ github.ref_name }} but package.json has $v"; exit 1 }
+          if ("${{ inputs.publish }}" -eq "true") {
+            gh release view "v$v" --repo "${{ github.repository }}" 2>$null
+            if ($LASTEXITCODE -eq 0) { Write-Error "release v$v already exists: raise the version in package.json first"; exit 1 }
+            $global:LASTEXITCODE = 0
+          }
 
       - name: Build the installer
         run: npm run dist
@@ -82,11 +96,12 @@ jobs:
             dist/latest.yml
 
       - name: Publish the release (installed apps update from here)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.official == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: Juba ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: Juba ${{ steps.ver.outputs.v }}
           prerelease: false
           make_latest: true
           files: |
@@ -99,7 +114,7 @@ jobs:
             Se o Windows avisar "O Windows protegeu o computador", clique em "Mais informações" e depois em "Executar assim mesmo".
 
       - name: Publish shop test build
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.ver.outputs.official != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: juba-teste

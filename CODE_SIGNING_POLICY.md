@@ -11,7 +11,7 @@ Once approved, Windows releases will use: Free code signing provided by
 - `Juba-Setup-<version>.exe` (installer) and the files built into it: `Juba.exe` and the printer
   helper `JubaPrint.exe`.
 - Only files built by GitHub Actions on GitHub-hosted runners, from the source in this public
-  repository, by the workflow `.github/workflows/app.yml` running on a version tag (`v*`).
+  repository, by the workflow `.github/workflows/app.yml` when a version is published (`v*` tag).
 - Third-party files bundled with the app (Electron, fonts, jsPDF, PDF.js; see
   `THIRD_PARTY_NOTICES.md`) are not presented as Juba's own code.
 
