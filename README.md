@@ -8,6 +8,8 @@ quality settings. It was built for the quick-print counter of
 [Lyons Store](https://www.lyonsstore.com.br/), a gift shop and print shop in Goiânia, Brazil, and is
 simple enough for a trainee to use on their own. The interface is in Brazilian Portuguese.
 
+Project page: **<https://lyonos.com.br/juba>**
+
 ![Juba main screen](docs/screenshot.jpg)
 
 ## Features
@@ -67,6 +69,8 @@ A Juba monta várias fotos numa mesma folha (A4, A3 e outros tamanhos) no tamanh
 imprime direto na impressora do Windows escolhida, com o papel e a qualidade daquela impressora. Foi
 feita para o balcão da gráfica rápida da [Lyons Store](https://www.lyonsstore.com.br/), em Goiânia, e é
 simples o bastante para um estagiário usar sozinho.
+
+Página do projeto: **<https://lyonos.com.br/juba>**
 
 ## Funções
 
