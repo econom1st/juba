@@ -1,0 +1,40 @@
+﻿JUBA · PRIVACIDADE E LICENÇA
+============================
+
+O que a Juba faz
+A Juba monta fotos numa folha em tamanho real e imprime nas impressoras deste computador.
+
+Privacidade
+- Fotos, nomes de clientes, atendimentos e ajustes ficam só neste computador.
+- A Juba não envia nenhum desses dados para lugar nenhum.
+- A única conexão com a internet é a busca por novas versões: a Juba consulta a página de
+  versões do projeto no GitHub (github.com/econom1st/juba). Essa consulta não leva nenhum
+  dado seu; o GitHub vê apenas o endereço de internet deste computador, como em qualquer acesso.
+- Para desligar: abra a Juba, vá em Ajustes e desmarque "Procurar novas versões sozinha".
+
+Licença
+A Juba é software livre sob a licença MIT. Você pode usar, copiar, modificar e distribuir,
+mantendo o aviso de copyright. Ela é fornecida "como está", sem garantias.
+Copyright (c) 2026 Markus · Lyons Store
+Texto completo: github.com/econom1st/juba/blob/main/LICENSE
+
+
+JUBA · PRIVACY AND LICENSE
+==========================
+
+What Juba does
+Juba lays out photos on a sheet at real size and prints them on this computer's printers.
+
+Privacy
+- Photos, customer names, jobs and settings stay on this computer only.
+- Juba does not send any of this data anywhere.
+- The only internet connection is the check for new versions: Juba reads the project's
+  releases page on GitHub (github.com/econom1st/juba). This check carries none of your data;
+  GitHub only sees this computer's internet address, as with any visit.
+- To turn it off: open Juba, go to Settings (Ajustes) and untick "Procurar novas versões sozinha".
+
+License
+Juba is free software under the MIT License. You may use, copy, modify and distribute it,
+keeping the copyright notice. It is provided "as is", without warranty.
+Copyright (c) 2026 Markus · Lyons Store
+Full text: github.com/econom1st/juba/blob/main/LICENSE

@@ -555,6 +555,13 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <input type="file" id="cfgFile" accept=".json,application/json" hidden>
     <p class="note ver">Juba · versão <b class="verTx"></b></p>
     <div class="ia" id="diagRow" hidden><button id="bDiag" class="sm"><span data-i="help"></span>Copiar diagnóstico</button></div>
+    <div id="updBox" hidden>
+      <h2 class="sub">Atualizações</h2>
+      <label class="chk"><input type="checkbox" id="updOn">Procurar novas versões sozinha</label>
+      <p class="note">A Juba só consulta a página de versões no GitHub. Nenhuma foto, nome de cliente ou ajuste sai deste computador. A versão nova é baixada em segundo plano e entra quando a Juba for fechada.</p>
+      <p class="note" id="updTx" role="status"></p>
+      <div class="ia"><button id="bUpdChk" class="sm"><span data-i="rot"></span>Procurar agora</button><button id="bUpdGo" class="sm pri" hidden><span data-i="spark"></span>Reiniciar e atualizar</button></div>
+    </div>
   </div>
 </dialog>
 
@@ -2110,7 +2117,17 @@ restore();
   downloads=J?{save:async({filename,data})=>{const r=await J.saveFile(filename,new Uint8Array(await data.arrayBuffer()));if(!r||r.canceled){const e=new Error("cancelado");e.code="declined";throw e}}}:null;
   syncDrv();$("bPdf").hidden=$("bCalD").hidden=$("bTestD").hidden=!downloads;
   if(J){loadPrinters(false);$("bCalP").title=$("bTestP").title=$("bOrigP").title="";$("diagRow").hidden=false;
-    J.info().then(i=>{verLabel=`${i.version} “${i.codename}” · página de ${JUBA_VER}`;for(const e of document.querySelectorAll(".verTx"))e.textContent=verLabel}).catch(()=>{})}
+    J.info().then(i=>{verLabel=`${i.version} “${i.codename}” · página de ${JUBA_VER}`;for(const e of document.querySelectorAll(".verTx"))e.textContent=verLabel}).catch(()=>{});
+    /* atualizações: a versão nova chega sozinha; easter egg: "a juba cresceu" */
+    const updShow=u=>{if(!u)return;const t={checking:"Procurando versão nova…",downloading:`Baixando a versão ${u.version}…`,current:`Esta já é a versão mais nova (${u.version}).`,
+      ready:`Versão ${u.version} pronta. Ela entra quando a Juba for fechada, ou agora em “Reiniciar e atualizar”.`,error:`Não deu para procurar atualização agora (${u.message}).`}[u.status]||"";
+      $("updTx").textContent=t;$("bUpdGo").hidden=u.status!=="ready";return u};
+    J.getSettings().then(st=>{$("updOn").checked=st.checkUpdates!==false;$("updBox").hidden=false}).catch(()=>{});
+    J.updateState().then(updShow).catch(()=>{});
+    J.onUpdate(u=>{updShow(u);if(u.status==="ready")toast(`A juba cresceu! A versão ${u.version} está pronta e entra quando a Juba for fechada.`,9000)});
+    $("updOn").onchange=e=>J.setSettings({checkUpdates:e.target.checked}).then(()=>toast(e.target.checked?"A Juba vai procurar versões novas sozinha.":"Busca automática de versões desligada. Use “Procurar agora” quando quiser.",6000));
+    $("bUpdChk").onclick=()=>J.checkUpdates();
+    $("bUpdGo").onclick=()=>J.installUpdate()}
   draw();
 })();
 }

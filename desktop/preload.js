@@ -7,4 +7,12 @@ contextBridge.exposeInMainWorld("juba", {
   saveFile: (name, bytes) => ipcRenderer.invoke("juba:save", name, bytes),
   info: () => ipcRenderer.invoke("juba:info"),
   diagnostics: (extra) => ipcRenderer.invoke("juba:diag", extra),
+  getSettings: () => ipcRenderer.invoke("juba:settings:get"),
+  setSettings: (patch) => ipcRenderer.invoke("juba:settings:set", patch),
+  checkUpdates: () => ipcRenderer.invoke("juba:update:check"),
+  updateState: () => ipcRenderer.invoke("juba:update:state"),
+  installUpdate: () => ipcRenderer.invoke("juba:update:install"),
+  onUpdate: (cb) => {
+    ipcRenderer.on("juba:update", (_e, state) => cb(state));
+  },
 });

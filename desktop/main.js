@@ -5,6 +5,7 @@ const path = require("path");
 const fs = require("fs");
 const os = require("os");
 const { execFile } = require("child_process");
+const { autoUpdater } = require("electron-updater");
 
 const APP_DIR = path.join(__dirname, "..", "app");
 const HELPER = app.isPackaged
@@ -47,6 +48,49 @@ protocol.registerSchemesAsPrivileged([
 
 let win = null;
 const recent = []; // last helper runs, for "Copiar diagnóstico"
+
+// ---------- app settings (kept outside the page, so they survive reinstalls of the page data) ----------
+const settingsFile = () => path.join(app.getPath("userData"), "juba-settings.json");
+function readSettings() {
+  try {
+    return Object.assign({ checkUpdates: true }, JSON.parse(fs.readFileSync(settingsFile(), "utf8")));
+  } catch {
+    return { checkUpdates: true };
+  }
+}
+function writeSettings(patch) {
+  const next = Object.assign(readSettings(), patch);
+  fs.writeFileSync(settingsFile(), JSON.stringify(next, null, 1));
+  return next;
+}
+
+// ---------- updates: GitHub releases of econom1st/juba, downloaded in the background, installed on close ----------
+let updateState = { status: "idle" };
+function sendUpdate(state) {
+  updateState = Object.assign({ at: new Date().toISOString() }, state);
+  if (win && !win.isDestroyed()) win.webContents.send("juba:update", updateState);
+}
+function checkUpdates(manual) {
+  if (!app.isPackaged || SMOKE) {
+    if (manual) sendUpdate({ status: "error", message: "atualização só funciona na Juba instalada" });
+    return;
+  }
+  if (!manual && !readSettings().checkUpdates) return;
+  if (manual) sendUpdate({ status: "checking" });
+  autoUpdater.checkForUpdates().catch(() => {});
+}
+function setupUpdates() {
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+  autoUpdater.logger = null;
+  autoUpdater.on("update-available", (i) => sendUpdate({ status: "downloading", version: i.version }));
+  autoUpdater.on("update-not-available", () => sendUpdate({ status: "current", version: app.getVersion() }));
+  autoUpdater.on("update-downloaded", (i) => sendUpdate({ status: "ready", version: i.version }));
+  autoUpdater.on("error", (e) => sendUpdate({ status: "error", message: String((e && e.message) || e).split("\n")[0].slice(0, 200) }));
+  setTimeout(() => checkUpdates(false), 20 * 1000);
+  setInterval(() => checkUpdates(false), 4 * 60 * 60 * 1000);
+}
 
 if (!SMOKE && !app.requestSingleInstanceLock()) {
   app.quit();
@@ -118,6 +162,7 @@ function start() {
   });
   win.loadURL("app://juba/index.html");
   if (SMOKE) smoke();
+  else setupUpdates();
 }
 
 // ---------- printer helper ----------
@@ -208,12 +253,24 @@ ipcMain.handle("juba:save", async (_e, name, bytes) => {
 });
 
 ipcMain.handle("juba:info", () => ({ version: app.getVersion(), codename: codename() }));
+ipcMain.handle("juba:settings:get", () => readSettings());
+ipcMain.handle("juba:settings:set", (_e, patch) => {
+  const clean = {};
+  if (patch && typeof patch.checkUpdates === "boolean") clean.checkUpdates = patch.checkUpdates;
+  return writeSettings(clean);
+});
+ipcMain.handle("juba:update:check", () => checkUpdates(true));
+ipcMain.handle("juba:update:state", () => updateState);
+ipcMain.handle("juba:update:install", () => {
+  if (updateState.status === "ready") setImmediate(() => autoUpdater.quitAndInstall(false, true));
+});
 
 ipcMain.handle("juba:diag", (_e, extra) => {
   const lines = [
     `Juba ${app.getVersion()} "${codename()}"`,
     `Windows ${os.release()} ${os.arch()} · Electron ${process.versions.electron}`,
     `Programa de impressão: ${fs.existsSync(HELPER) ? "encontrado" : "NÃO encontrado"}`,
+    `Atualizações: ${readSettings().checkUpdates ? "ligadas" : "desligadas"} · último estado: ${JSON.stringify(updateState)}`,
     `Gerado em ${new Date().toLocaleString("pt-BR")}`,
     "",
     "Página:",
@@ -258,6 +315,7 @@ function smoke() {
           mono: document.fonts.check("16px 'DM Mono'"),
           printEnabledFlag: !document.getElementById("printNote") || document.getElementById("printNote").hidden,
           version: (document.querySelector(".verTx") || {}).textContent || "",
+          updates: !!document.getElementById("updBox") && !document.getElementById("updBox").hidden,
         };
       })()`);
       console.log("SMOKE " + JSON.stringify(check));
@@ -265,7 +323,7 @@ function smoke() {
       win.setSize(1400, 900);
       const img = await win.webContents.capturePage();
       fs.writeFileSync(path.join(process.cwd(), "smoke.png"), img.toPNG());
-      const bad = !check.bridge || !check.jspdf || !check.pdfjs || !check.inter || !check.mono || errors.length;
+      const bad = !check.bridge || !check.jspdf || !check.pdfjs || !check.inter || !check.mono || !check.updates || errors.length;
       if (errors.length) console.log("SMOKE errors:\n" + errors.join("\n"));
       app.exit(bad ? 1 : 0);
     } catch (err) {

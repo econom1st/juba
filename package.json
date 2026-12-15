@@ -1,7 +1,7 @@
 {
   "name": "juba",
   "productName": "Juba",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lays out photos on a sheet at real size and prints them on Windows.",
   "author": "Markus · Lyons Store",
   "license": "MIT",
@@ -59,7 +59,8 @@
         }
       ],
       "icon": "build/icon.png",
-      "executableName": "Juba"
+      "executableName": "Juba",
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
@@ -70,7 +71,19 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Juba",
       "artifactName": "Juba-Setup-${version}.${ext}",
-      "deleteAppDataOnUninstall": false
-    }
+      "deleteAppDataOnUninstall": false,
+      "license": "build/installer.txt"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "econom1st",
+        "repo": "juba",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
