@@ -1,7 +1,7 @@
 {
   "name": "juba",
   "productName": "Juba",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "description": "Lays out photos on a sheet at real size and prints them on Windows.",
   "author": "Markus · Lyons Store",
   "license": "MIT",
